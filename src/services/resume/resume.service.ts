@@ -224,17 +224,22 @@ export const previewResumeService = async (userId: number, publicId: string) => 
 };
 
 // 8. Download
-export const downloadResumeService = async (userId: number, publicId: string, format: string = "pdf") => {
-    const activeMembership = await prisma.membership.findFirst({
-        where: {
-            userId,
-            status: "ACTIVE",
-            endDate: { gt: new Date() },
-        },
-    });
+const isFreeDownloadEnabled = process.env.FREE_RESUME_DOWNLOAD === "true";
 
-    if (!activeMembership) {
-        throw new Error("Please upgrade your plan to download resumes.");
+export const downloadResumeService = async (userId: number, publicId: string, format: string = "pdf") => {
+    if (!isFreeDownloadEnabled) {
+        const activeMembership = await prisma.membership.findFirst({
+            where: {
+                userId,
+                status: "ACTIVE",
+                endDate: { gt: new Date() },
+            },
+        });
+
+
+        if (!activeMembership) {
+            throw new Error("Please upgrade your plan to download resumes.");
+        }
     }
 
     const { html, resumeName } = await previewResumeService(userId, publicId);
